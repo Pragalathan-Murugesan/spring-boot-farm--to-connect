@@ -2,6 +2,7 @@ package com.example.spring_boot_learning.serviceImpl;
 
 import com.example.spring_boot_learning.config.ApiResponse;
 import com.example.spring_boot_learning.config.Constant;
+import com.example.spring_boot_learning.dto.LoginDto;
 import com.example.spring_boot_learning.dto.UserDto;
 import com.example.spring_boot_learning.entity.UserDetails;
 import com.example.spring_boot_learning.repo.UserDetailsRepo;
@@ -63,27 +64,28 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     @Override
-    public ResponseEntity<ApiResponse> login(String emailId, String password) {
+    public ResponseEntity<ApiResponse> login(LoginDto loginDto) {
         long expirationMillis = expirationTime * 1000;
+
         long expiryTimestampInSeconds = (System.currentTimeMillis() + expirationMillis) / 1000;
-        UserDetails userDetails = criteriaBuildersMethods.checkPassword(entityManager, emailId);
+        UserDetails userDetails = criteriaBuildersMethods.checkPassword(entityManager, loginDto.getEmailId());
         if (userDetails != null) {
-            if (bCryptPasswordEncoder.matches(password, userDetails.getPassword())) {
-                String token = jwtUtil.generateToken(emailId);
+            if (bCryptPasswordEncoder.matches(loginDto.getPassword(), userDetails.getPassword())) {
+                String token = jwtUtil.generateToken(loginDto.getPassword());
                 LinkedHashMap<String, Object> userDataInfo = new LinkedHashMap<>();
                 userDataInfo.put(Constant.USERNAME, userDetails.getUserName());
                 userDataInfo.put(Constant.EMAIL_ID, userDetails.getEmailId());
                 userDataInfo.put(Constant.AGE, userDetails.getAge());
                 userDataInfo.put(Constant.TOKEN, token);
                 userDataInfo.put(Constant.EXPIRED_TIME, expiryTimestampInSeconds);
-                logger.info(Constant.LOGIN_SUCCESS, emailId);
+                logger.info(Constant.LOGIN_SUCCESS, loginDto.getEmailId());
                 return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(Constant.LOGIN_SUCCESS, userDataInfo));
             } else {
                 logger.info(Constant.INCORRECT_PASSWORD);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ApiResponse<>(Constant.ERROR, Constant.INCORRECT_PASSWORD));
             }
         } else {
-            logger.info(Constant.LOGIN_FAILED, emailId);
+            logger.info(Constant.LOGIN_FAILED, loginDto.getEmailId());
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiResponse<>(Constant.ERROR, Constant.LOGIN_FAILED));
         }
     }

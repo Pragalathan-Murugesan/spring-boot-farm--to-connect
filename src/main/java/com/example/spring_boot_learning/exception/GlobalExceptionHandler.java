@@ -51,7 +51,6 @@ public class GlobalExceptionHandler {
                         element.getMethodName(),
                         element.getFileName(),
                         element.getLineNumber() + Constant.RESET);
-
                 break;
             }
         }
@@ -83,9 +82,7 @@ public class GlobalExceptionHandler {
             message = message != null ? message : Constant.AUTHENTICATION_FAILED_EXCEPTION;
             status = HttpStatus.UNAUTHORIZED;
         }
-
         return ResponseEntity.status(status).body(new ApiResponse(Constant.ERROR, message));
     }
-
 }
 

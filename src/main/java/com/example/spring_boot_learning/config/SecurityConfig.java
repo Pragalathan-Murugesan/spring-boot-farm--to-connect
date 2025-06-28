@@ -5,7 +5,6 @@ import com.example.spring_boot_learning.exception.CustomAccessDeniedHandler;
 import com.example.spring_boot_learning.exception.CustomAuthenticationEntryPoint;
 import com.example.spring_boot_learning.serviceImpl.CustomUserDetailsService;
 import com.example.spring_boot_learning.utility.JwtUtil;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.*;
 import org.springframework.security.authentication.*;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;

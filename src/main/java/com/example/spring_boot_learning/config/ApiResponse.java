@@ -20,7 +20,6 @@ public class ApiResponse<T>{
     private String error;
     private Map<String, String> errorMessage;
 
-
     public ApiResponse(String message, T data){
       this.message = message;
       this.data = data;

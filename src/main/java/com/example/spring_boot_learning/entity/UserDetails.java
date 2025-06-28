@@ -17,6 +17,7 @@ public class UserDetails {
     private String emailId;
     private String password;
     private Integer age;
+    private String role;
     private Long createAt;
     private Long updatedAt;
 }
