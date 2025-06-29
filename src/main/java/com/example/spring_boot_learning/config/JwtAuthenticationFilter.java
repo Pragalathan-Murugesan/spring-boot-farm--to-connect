@@ -27,6 +27,8 @@ public class JwtAuthenticationFilter extends GenericFilter {
         HttpServletRequest httpReq = (HttpServletRequest) request;
         String token = resolveToken(httpReq);
 
+
+
         if (token != null && jwtUtil.validateToken(token)) {
             String username = jwtUtil.extractUsername(token);
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);

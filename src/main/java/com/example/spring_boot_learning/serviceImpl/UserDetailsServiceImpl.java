@@ -18,7 +18,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
@@ -71,7 +70,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         UserDetails userDetails = criteriaBuildersMethods.checkPassword(entityManager, loginDto.getEmailId());
         if (userDetails != null) {
             if (bCryptPasswordEncoder.matches(loginDto.getPassword(), userDetails.getPassword())) {
-                String token = jwtUtil.generateToken(loginDto.getPassword());
+                String token = jwtUtil.generateToken(loginDto.getEmailId());
                 LinkedHashMap<String, Object> userDataInfo = new LinkedHashMap<>();
                 userDataInfo.put(Constant.USERNAME, userDetails.getUserName());
                 userDataInfo.put(Constant.EMAIL_ID, userDetails.getEmailId());
