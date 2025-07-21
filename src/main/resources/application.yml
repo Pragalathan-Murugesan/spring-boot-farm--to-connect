@@ -1,0 +1,38 @@
+spring:
+#  main:
+#    allow-bean-definition-overriding: false
+  application:
+    name: a-to-c-appuser-service
+  output:
+    ansi:
+      enabled: ALWAYS
+  datasource:
+    url: jdbc:postgresql://localhost:5432/e-commerce
+    username: postgres
+    password: root
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+server:
+  port: 8084
+aws:
+  accessKey: admin
+  secretKey: admin123
+  region: us-east-1
+
+minio:
+  endpoint: http://localhost:9000
+  bucket: a-to-c
+
+
+jwt:
+  secret: RtGQCp7ch6cu6HRv5k4UtxJ69HSf1ILAvKK0DMJg5WQ=
+  expiration:
+    seconds: 32400

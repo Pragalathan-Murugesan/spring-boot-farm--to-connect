@@ -3,6 +3,7 @@
 This is a starter template for building RESTful web services using **Spring Boot 3.3.12** and **Java 17**. It uses **Spring Web**, **Spring Data JPA**, and **H2** in-memory database by default. Ideal for quickly bootstrapping new backend projects.
 
 ---
+chmod +x start-minio.sh
 
 ## 🧰 Tech Stack
 

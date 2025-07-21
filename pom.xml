@@ -6,13 +6,14 @@
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>3.3.12</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/>
 	</parent>
-	<groupId>com.example</groupId>
-	<artifactId>spring-boot-learning</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
-	<name>spring-boot-learning</name>
-	<description>Demo project for Spring Boot</description>
+	<groupId>com.a-to-c</groupId>
+	<artifactId>appuser-service</artifactId>
+	<version>0.0.1</version>
+	<name>A-to-C AppUser Service</name>
+	<description>RESTful service for managing AppUsers in the A-to-C application</description>
+
 	<url/>
 	<licenses>
 		<license/>
@@ -35,6 +36,18 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>2.25.29</version>
+		</dependency>
+
+		<dependency>
+			<groupId>io.minio</groupId>
+			<artifactId>minio</artifactId>
+			<version>8.5.7</version>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
@@ -65,10 +78,11 @@
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
-			<version>1.18.30</version> <!-- or latest -->
+			<version>1.18.38</version> <!-- or latest -->
 			<scope>provided</scope>
 		</dependency>
 

@@ -1,0 +1,39 @@
+package com.example.a_to_c_appuser_service.constants;
+
+public class SuccessResponseConstants {
+
+    //Color Constant
+    public static final String RED = "\u001B[31m";
+    public static final String YELLOW = "\u001B[33m";
+    public static final String RESET = "\u001B[0m";
+
+
+    //Success Constant
+    public static final String FARMER_ADD_SUCCESS = "Farmer product added successful:";
+
+    public static final String PACKAGE_NAME ="com.example";
+    public static final String SIGN_UP_SUCCESS = "Sign up successful for user:";
+    public static final String FARMER_SIGN_UP_SUCCESS = "Sign up successful for farmer:";
+    public static final String ADMIN_ALREADY_EXISTS = "Admin already exists. Please provide a different email Id.";
+    public static final String FIRSTNAME = "firstName";
+    public static final String LASTNAME = "lastName";
+    public static final String PASSWORD = "password";
+    public static final String EMAIL_ID = "EmailId";
+    public static final String TOKEN = "token";
+    public static final String EXPIRED_TIME = "expiredTime";
+    public static final String AGE = "age";
+    public static final String LOGIN_SUCCESS = "Login successful for user: ";
+    public static final String LOGIN_SUCCESS_WITH_FARMER = "Login successful for farmer: ";
+
+    public static final String CUSTOMER = "CUSTOMER";
+    public static final String FARMER = "FARMER";
+    public static final String PENDING_STATUS = "PENDING";
+    public static final String OWNED_LAND = "OWNED_LAND";
+    public static final String RENTED_LAND = "RENTED_LAND";
+    public static final String APPROVED_STATUS = "APPROVED";
+    public static final String REJECTED_STATUS = "REJECTED";
+    public static final String ADMIN = "ADMIN";
+    public static final String DELIVERY_BOY = "DELIVERYBOY";
+
+
+}
