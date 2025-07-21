@@ -140,7 +140,7 @@ public class FarmerServiceImpl implements FarmerService {
             logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
             return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
         }
-
+        ///  hello
        Farmer farmer = farmerCriteriaBuilderMethods.getFarmerByEmail(entityManager,AuthUtils.getCurrentUserEmail());
         Product createProduct = new Product();
         createProduct.setName(productPayload.getName());
