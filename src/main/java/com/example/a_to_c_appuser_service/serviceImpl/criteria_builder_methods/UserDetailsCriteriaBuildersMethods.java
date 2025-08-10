@@ -29,6 +29,16 @@ public class UserDetailsCriteriaBuildersMethods {
         return results.isEmpty();
     }
 
+    public Admin fetchAdmin(EntityManager entityManager, String emailId) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Admin> cq = cb.createQuery(Admin.class);
+        Root<Admin> root = cq.from(Admin.class);
+        cq.select(root).where(cb.equal(root.get("emailId"), emailId));
+        List<Admin> results = entityManager.createQuery(cq).getResultList();
+        return entityManager.createQuery(cq).getResultList().stream().findAny().orElse(null);
+
+    }
+
     public Admin checkAdminPassword(EntityManager entityManager, String emailId){
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<Admin> cQ  = cb.createQuery(Admin.class);

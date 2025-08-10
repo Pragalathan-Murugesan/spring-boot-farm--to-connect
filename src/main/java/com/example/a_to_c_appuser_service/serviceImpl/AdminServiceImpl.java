@@ -1,18 +1,27 @@
 package com.example.a_to_c_appuser_service.serviceImpl;
 
 import com.example.a_to_c_appuser_service.config.ApiResponse;
+import com.example.a_to_c_appuser_service.config.S3Config;
 import com.example.a_to_c_appuser_service.constants.ErrorResponseConstants;
 import com.example.a_to_c_appuser_service.constants.SuccessResponseConstants;
 import com.example.a_to_c_appuser_service.dto.AdminDto;
+import com.example.a_to_c_appuser_service.dto.FarmerResponseDto;
 import com.example.a_to_c_appuser_service.dto.LoginDto;
+import com.example.a_to_c_appuser_service.dto.ProductResponseDto;
 import com.example.a_to_c_appuser_service.entity.*;
 import com.example.a_to_c_appuser_service.repo.AdminRepo;
+import com.example.a_to_c_appuser_service.repo.FarmerApprovalRepo;
+import com.example.a_to_c_appuser_service.repo.FarmerRepo;
 import com.example.a_to_c_appuser_service.repo.RoleMappingRepo;
 import com.example.a_to_c_appuser_service.service.AdminService;
+import com.example.a_to_c_appuser_service.serviceImpl.criteria_builder_methods.FarmerCriteriaBuilderMethods;
 import com.example.a_to_c_appuser_service.serviceImpl.criteria_builder_methods.UserDetailsCriteriaBuildersMethods;
+import com.example.a_to_c_appuser_service.utility.AuthUtils;
 import com.example.a_to_c_appuser_service.utility.JwtUtil;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import net.sourceforge.tess4j.Tesseract;
+import net.sourceforge.tess4j.TesseractException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,23 +29,35 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.sync.ResponseTransformer;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class AdminServiceImpl implements AdminService {
+    private Logger logger = LoggerFactory.getLogger(AdminServiceImpl.class);
 
     private static final List<Object> EMPTY_LIST = Collections.emptyList();
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
     private final JwtUtil jwtUtil;
     private final AdminRepo adminRepo;
+    private final FarmerRepo farmerRepo;
+    private final FarmerApprovalRepo farmerApprovalRepo;
     private final UserDetailsCriteriaBuildersMethods criteriaBuildersMethods;
     private final RoleMappingRepo roleMappingRepo;
+    private final UserDetailsCriteriaBuildersMethods userDetailsCriteriaBuildersMethods;
     private final EntityManager entityManager;
-    private Logger logger = LoggerFactory.getLogger(AdminServiceImpl.class);
+    private final FarmerCriteriaBuilderMethods farmerCriteriaBuilderMethods;
     @Value("${jwt.expiration.seconds}")
     private Long expirationTime;
+    @Value("${minio.bucket}")
+    private String bucketName;
+    private final S3Config s3Config;
 
 
     @Override
@@ -77,18 +98,16 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     public ResponseEntity<ApiResponse<?>> addAdmin(AdminDto adminPayload) {
-        if (!criteriaBuildersMethods.isAdminEmailAvailable(entityManager, adminPayload.getEmailId())) {
-            logger.info(ErrorResponseConstants.ADMIN_ALREADY_EXISTS);
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(new ApiResponse<>(ErrorResponseConstants.ADMIN_ALREADY_EXISTS, EMPTY_LIST));
-        }
-
         RoleMaster roleMaster = criteriaBuildersMethods.getByRole(entityManager, adminPayload.getRole());
         if (roleMaster == null) {
             logger.warn(ErrorResponseConstants.INVALID_ROLE, adminPayload.getRole());
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiResponse<>(ErrorResponseConstants.INVALID_ROLE, adminPayload.getRole()));
         }
-
+        if (!criteriaBuildersMethods.isAdminEmailAvailable(entityManager, adminPayload.getEmailId())) {
+            logger.info(ErrorResponseConstants.ADMIN_ALREADY_EXISTS);
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ApiResponse<>(ErrorResponseConstants.ADMIN_ALREADY_EXISTS, EMPTY_LIST));
+        }
         Admin createAdmin = new Admin();
         createAdmin.setFirstName(adminPayload.getFirstName());
         createAdmin.setLastName(adminPayload.getLastName());
@@ -113,11 +132,100 @@ public class AdminServiceImpl implements AdminService {
 
     }
 
+    @Override
+    public ResponseEntity<ApiResponse<?>> fetchAllFarmerAccount() {
+        String role = AuthUtils.getCurrentUserRole();
+        RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, role);
+        if (roleMaster == null) {
+            logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
+            return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
+        }
+        List<FarmerResponseDto> farmerList = getFarmerProducts();
+        if (farmerList.isEmpty()) {
+            logger.error(ErrorResponseConstants.FARMER_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND, ErrorResponseConstants.FARMER_NOT_AVAILABLE);
+        }
+        logger.info(SuccessResponseConstants.FETCH_ALL_PENDING_FARMER);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FETCH_ALL_PENDING_FARMER, farmerList));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<?>> approveFarmerAccount(String reason, String status, Long farmerId) throws TesseractException, IOException {
+        String role = AuthUtils.getCurrentUserRole();
+        String adminEmailId = AuthUtils.getCurrentUserEmail();
+        RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, role);
+        if (roleMaster == null) {
+            logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
+            return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
+        }
+        Admin admin = userDetailsCriteriaBuildersMethods.fetchAdmin(entityManager,adminEmailId);
+        if (admin==null){
+            logger.error(ErrorResponseConstants.ADMIN_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.ADMIN_NOT_AVAILABLE);
+        }
+        Farmer farmer = farmerCriteriaBuilderMethods.fetchFarmerById(entityManager, farmerId);
+        if (farmer==null){
+            logger.error(ErrorResponseConstants.FARMER_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.FARMER_NOT_AVAILABLE);
+        }
+        long createAtTime = System.currentTimeMillis();
+        FarmerApproval farmerApproval = new FarmerApproval();
+        farmerApproval.setAdmin(admin);
+        farmerApproval.setFarmer(farmer);
+        farmerApproval.setReason(reason);
+        farmerApproval.setStatus(status);
+        farmerApproval.setCreatedAt(createAtTime);
+        farmer.setStatus(status);
+        farmer.setUpdateAt(createAtTime);
+        farmerApprovalRepo.save(farmerApproval);
+        farmerRepo.save(farmer);
+        logger.info(SuccessResponseConstants.FARMER_APPROVED);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FARMER_APPROVED,EMPTY_LIST));
+    }
+
+    public List<FarmerResponseDto> getFarmerProducts() {
+        return farmerCriteriaBuilderMethods
+                .fetchPendingFarmers(entityManager)
+                .stream()
+                .map(this::toProductResponseDto)
+                .toList();
+    }
+
+    public FarmerResponseDto toProductResponseDto(Farmer farmer) {
+        FarmerResponseDto farmerResponseDto = new FarmerResponseDto();
+        farmerResponseDto.setId(farmer.getId());
+        farmerResponseDto.setFirstName(farmer.getFirstName());
+        farmerResponseDto.setLastName(farmer.getLastName());
+        farmerResponseDto.setEmailId(farmer.getEmailId());
+        farmerResponseDto.setMobileNumber(farmer.getMobileNumber());
+        farmerResponseDto.setAge(farmer.getAge());
+        farmerResponseDto.setRole(farmer.getRole());
+        farmerResponseDto.setFarmerType(farmer.getFarmerType());
+        farmerResponseDto.setPattaOrChittaImageUrl(farmer.getPattaOrChittaImageUrl());
+        farmerResponseDto.setAddressProofImageUrl(farmer.getAddressProofImageUrl());
+        farmerResponseDto.setGeoStromFarmingLandImageUrl(farmer.getGeoStromFarmingLandImageUrl());
+        farmerResponseDto.setStatus(farmer.getStatus());
+
+        return farmerResponseDto;
+    }
+
     private ResponseEntity<ApiResponse<?>> buildErrorResponse(HttpStatus status, String message) {
         return ResponseEntity.status(status)
                 .body(new ApiResponse<>(ErrorResponseConstants.ERROR, message));
     }
+    public File downloadImageFromMinio(String key) throws IOException, IOException {
+        File tempFile = File.createTempFile("ocr-", ".png");
 
+        s3Config.s3Client().getObject(
+                GetObjectRequest.builder()
+                        .bucket(bucketName)
+                        .key(key)
+                        .build(),
+                tempFile.toPath()
+        );
+
+        return tempFile;
+    }
     private ResponseEntity<ApiResponse<?>> buildSuccessResponse(HttpStatus httpStatus, String message) {
         return ResponseEntity.status(httpStatus).body(new ApiResponse<>(message, EMPTY_LIST));
 

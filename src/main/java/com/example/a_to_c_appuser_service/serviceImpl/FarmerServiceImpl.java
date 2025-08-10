@@ -3,9 +3,7 @@ package com.example.a_to_c_appuser_service.serviceImpl;
 import com.example.a_to_c_appuser_service.config.ApiResponse;
 import com.example.a_to_c_appuser_service.constants.ErrorResponseConstants;
 import com.example.a_to_c_appuser_service.constants.SuccessResponseConstants;
-import com.example.a_to_c_appuser_service.dto.FarmerDto;
-import com.example.a_to_c_appuser_service.dto.LoginDto;
-import com.example.a_to_c_appuser_service.dto.ProductDto;
+import com.example.a_to_c_appuser_service.dto.*;
 import com.example.a_to_c_appuser_service.entity.*;
 import com.example.a_to_c_appuser_service.repo.FarmerRepo;
 import com.example.a_to_c_appuser_service.repo.ProductRepo;
@@ -24,10 +22,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -49,16 +51,16 @@ public class FarmerServiceImpl implements FarmerService {
 
     @Override
     public ResponseEntity<ApiResponse<?>> farmerSignUp(FarmerDto farmerPayload) throws IOException {
-        if (!farmerCriteriaBuilderMethods.isFarmerEmailAvailable(entityManager, farmerPayload.getEmailId())) {
-            logger.info(ErrorResponseConstants.FARMER_ALREADY_EXISTS, farmerPayload.getEmailId());
-            return buildErrorResponse(HttpStatus.CONFLICT, ErrorResponseConstants.FARMER_ALREADY_EXISTS);
-        }
 
         RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, farmerPayload.getRole());
 
         if (roleMaster == null) {
             logger.warn(ErrorResponseConstants.INVALID_ROLE, farmerPayload.getRole());
             return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE + farmerPayload.getRole());
+        }
+        if (!farmerCriteriaBuilderMethods.isFarmerEmailAvailable(entityManager, farmerPayload.getEmailId())) {
+            logger.info(ErrorResponseConstants.FARMER_ALREADY_EXISTS, farmerPayload.getEmailId());
+            return buildErrorResponse(HttpStatus.CONFLICT, ErrorResponseConstants.FARMER_ALREADY_EXISTS);
         }
 
         String addressProofUrl = fileUploadService.uploadFile(farmerPayload.getAddressProofImageUrl(), farmerPayload.getFirstName());
@@ -127,10 +129,102 @@ public class FarmerServiceImpl implements FarmerService {
 
     @Override
     public ResponseEntity<ApiResponse<?>> addProduct(ProductDto productPayload) throws IOException {
+        String role = AuthUtils.getCurrentUserRole();
+        RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, role);
 
+        if (roleMaster == null) {
+            logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
+            return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
+        }
         if (!farmerCriteriaBuilderMethods.isProductAvailable(entityManager, productPayload.getName())) {
             logger.info(ErrorResponseConstants.PRODUCT_ALREADY_EXISTS, productPayload.getName());
             return buildErrorResponse(HttpStatus.CONFLICT, ErrorResponseConstants.PRODUCT_ALREADY_EXISTS);
+        }
+
+        String productImage = fileUploadService.uploadFile(productPayload.getImageUrl(), productPayload.getName());
+
+       Farmer farmer = farmerCriteriaBuilderMethods.getFarmerByEmail(entityManager,AuthUtils.getCurrentUserEmail());
+        Product createProduct = new Product();
+        createProduct.setName(productPayload.getName());
+        createProduct.setFarmer(farmer);
+        createProduct.setDescription(productPayload.getDescription());
+        createProduct.setCategory(productPayload.getCategory());
+        createProduct.setPrice(productPayload.getPrice());
+        createProduct.setQuantity(productPayload.getQuantity());
+        createProduct.setImageUrl(productImage);
+        createProduct.setIsActive(true);
+        createProduct.setCreatedAt(System.currentTimeMillis());
+        productRepo.save(createProduct);
+        logger.info(SuccessResponseConstants.FARMER_ADD_SUCCESS, EMPTY_LIST);
+        return buildSuccessResponse(HttpStatus.CREATED,SuccessResponseConstants.FARMER_ADD_SUCCESS);
+    }
+    @Override
+    public ResponseEntity<ApiResponse<?>> updateProduct(ProductUpdateDto productUpdatePayload) throws IOException {
+
+        String role = AuthUtils.getCurrentUserRole();
+        RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, role);
+
+        if (roleMaster == null) {
+            logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
+            return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
+        }
+        if (!farmerCriteriaBuilderMethods.isProductAvailable(entityManager, productUpdatePayload.getName())) {
+            logger.info(ErrorResponseConstants.PRODUCT_ALREADY_EXISTS, productUpdatePayload.getName());
+            return buildErrorResponse(HttpStatus.CONFLICT, ErrorResponseConstants.PRODUCT_ALREADY_EXISTS);
+        }
+
+        Farmer farmer = farmerCriteriaBuilderMethods.getFarmerByEmail(entityManager, AuthUtils.getCurrentUserEmail());
+        Product product = farmerCriteriaBuilderMethods.getProductByProductId(entityManager, productUpdatePayload.getId());
+        if (product==null){
+            logger.error(ErrorResponseConstants.PRODUCT_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.PRODUCT_NOT_AVAILABLE);
+        }
+        setIfPresent(productUpdatePayload.getName(), name -> product.setName(name));
+        setIfPresent(productUpdatePayload.getDescription(), product::setDescription);
+        setIfPresent(productUpdatePayload.getCategory(), product::setCategory);
+        setIfPresent(productUpdatePayload.getPrice(), product::setPrice);
+        setIfPresent(productUpdatePayload.getQuantity(), product::setQuantity);
+        MultipartFile imageFile = productUpdatePayload.getImageUrl();
+
+        if (imageFile != null && !imageFile.isEmpty()) {
+            String uploadedImage = fileUploadService.uploadFile(imageFile, productUpdatePayload.getName());
+            product.setImageUrl(uploadedImage);
+        }
+
+        product.setFarmer(farmer);
+        product.setIsActive(true);
+        product.setUpdateAt(System.currentTimeMillis());
+        productRepo.save(product);
+        logger.info(SuccessResponseConstants.FARMER_UPDATED_SUCCESS, EMPTY_LIST);
+        return buildSuccessResponse(HttpStatus.OK,SuccessResponseConstants.FARMER_UPDATED_SUCCESS);    }
+    @Override
+    public ResponseEntity<ApiResponse<?>> fetchAllProduct(String farmerEmailId) {
+        String role = AuthUtils.getCurrentUserRole();
+        RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, role);
+
+        if (roleMaster == null) {
+            logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
+            return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
+        }
+        if (farmerCriteriaBuilderMethods.isFarmerEmailAvailable(entityManager, AuthUtils.getCurrentUserEmail())) {
+            logger.info(ErrorResponseConstants.FARMER_NOT_EXISTS, AuthUtils.getCurrentUserEmail());
+            return buildErrorResponse(HttpStatus.CONFLICT, ErrorResponseConstants.FARMER_NOT_EXISTS);
+        }
+
+       List<ProductResponseDto> farmerProducts = getFarmerProducts(farmerEmailId);
+        if (farmerProducts.isEmpty()){
+            logger.error(ErrorResponseConstants.PRODUCT_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.PRODUCT_NOT_AVAILABLE);
+        }
+        logger.info(SuccessResponseConstants.FARMER_ALL_PRODUCTS_FETCHED_SUCCESS);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FARMER_ALL_PRODUCTS_FETCHED_SUCCESS, farmerProducts));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<?>> fetchProductById(Long productId) {
+        if (farmerCriteriaBuilderMethods.isFarmerEmailAvailable(entityManager, AuthUtils.getCurrentUserEmail())) {
+            logger.info(ErrorResponseConstants.FARMER_NOT_EXISTS, AuthUtils.getCurrentUserEmail());
+            return buildErrorResponse(HttpStatus.CONFLICT, ErrorResponseConstants.FARMER_NOT_EXISTS);
         }
 
         String role = AuthUtils.getCurrentUserRole();
@@ -140,21 +234,20 @@ public class FarmerServiceImpl implements FarmerService {
             logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
             return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
         }
-        ///  hello
-       Farmer farmer = farmerCriteriaBuilderMethods.getFarmerByEmail(entityManager,AuthUtils.getCurrentUserEmail());
-        Product createProduct = new Product();
-        createProduct.setName(productPayload.getName());
-        createProduct.setFarmer(farmer);
-        createProduct.setDescription(productPayload.getDescription());
-        createProduct.setCategory(productPayload.getCategory());
-        createProduct.setPrice(productPayload.getPrice());
-        createProduct.setQuantity(productPayload.getQuantity());
-        createProduct.setImageUrl(String.valueOf(productPayload.getImageUrl()));
-        createProduct.setIsActive(true);
-        createProduct.setCreatedAt(System.currentTimeMillis());
-        productRepo.save(createProduct);
-        logger.info(SuccessResponseConstants.FARMER_ADD_SUCCESS, EMPTY_LIST);
-        return ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>(SuccessResponseConstants.FARMER_ADD_SUCCESS, EMPTY_LIST));
+
+        ProductResponseDto farmerProducts = toProductResponseDto(farmerCriteriaBuilderMethods.getProductByProductId(entityManager,productId));
+        if (farmerProducts==null){
+            logger.error(ErrorResponseConstants.PRODUCT_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.PRODUCT_NOT_AVAILABLE);
+        }
+        logger.info(SuccessResponseConstants.FARMER_PRODUCT_FETCHED_SUCCESS);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FARMER_PRODUCT_FETCHED_SUCCESS, farmerProducts));
+    }
+
+    private <T> void setIfPresent(T value, Consumer<T> setter) {
+        if (value != null) {
+            setter.accept(value);
+        }
     }
 
     private ResponseEntity<ApiResponse<?>> buildErrorResponse(HttpStatus status, String message) {
@@ -165,4 +258,36 @@ public class FarmerServiceImpl implements FarmerService {
     private ResponseEntity<ApiResponse<?>> buildSuccessResponse(HttpStatus httpStatus, String message) {
         return ResponseEntity.status(httpStatus).body(new ApiResponse<>(message, EMPTY_LIST));
     }
+
+    public List<ProductResponseDto> getFarmerProducts(String farmerEmailId) {
+        return farmerCriteriaBuilderMethods
+                .getProductsByFarmerEmailOrId(entityManager, farmerEmailId, null)
+                .stream()
+                .map(this::toProductResponseDto)
+                .toList();
+    }
+
+
+    public ProductResponseDto toProductResponseDto(Product product) {
+        Farmer farmer = product.getFarmer();
+        ProductResponseDto dto = new ProductResponseDto();
+        dto.setId(product.getId());
+        dto.setName(product.getName());
+        dto.setDescription(product.getDescription());
+        dto.setPrice(product.getPrice());
+        dto.setQuantity(product.getQuantity());
+        dto.setCategory(product.getCategory());
+        dto.setImageUrl(product.getImageUrl());
+        dto.setIsActive(product.getIsActive());
+        dto.setCreatedAt(product.getCreatedAt());
+        dto.setUpdateAt(product.getUpdateAt());
+
+        if (farmer != null) {
+            dto.setFarmerName(farmer.getFirstName() + " " + farmer.getLastName());
+            dto.setFarmerEmail(farmer.getEmailId());
+        }
+
+        return dto;
+    }
+
 }

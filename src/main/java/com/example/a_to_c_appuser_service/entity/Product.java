@@ -45,7 +45,7 @@ public class Product {
 
     private Long updateAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "farmer_id",referencedColumnName = "id")
     private Farmer farmer;
 

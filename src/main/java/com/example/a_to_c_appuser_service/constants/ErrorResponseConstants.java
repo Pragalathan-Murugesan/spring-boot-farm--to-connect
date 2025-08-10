@@ -13,6 +13,12 @@ public class ErrorResponseConstants {
     public static final String USER_ALREADY_EXISTS = "An customer account already exists with the provided credentials.";
     public static final String ADMIN_ALREADY_EXISTS = "An admin account already exists with the provided credentials.";
     public static final String FARMER_ALREADY_EXISTS = "An farmer account already exists with the provided credentials.";
+    public static final String FARMER_NOT_EXISTS = "An farmer account not exists.";
+    public static final String PRODUCT_NOT_AVAILABLE = "No product found";
+    public static final String FARMER_NOT_AVAILABLE = "No farmer found";
+
+    public static final String ADMIN_NOT_AVAILABLE = "No admin found";
+
     public static final String DELIVERY_BOY_ALREADY_EXISTS = "An delivery-boy account already exists with the provided credentials.";
     public static final String PRODUCT_ALREADY_EXISTS = "This is product is already exists";
 
