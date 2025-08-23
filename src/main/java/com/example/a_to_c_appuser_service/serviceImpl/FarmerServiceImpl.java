@@ -109,15 +109,16 @@ public class FarmerServiceImpl implements FarmerService {
 
         if (!bCryptPasswordEncoder.matches(loginDto.getPassword(), user.getPassword())) {
             logger.warn(ErrorResponseConstants.INCORRECT_PASSWORD_WITH_FARMER, loginDto.getEmailId());
-            return buildErrorResponse(HttpStatus.BAD_GATEWAY, ErrorResponseConstants.INCORRECT_PASSWORD_WITH_FARMER);
+            return buildErrorResponse(HttpStatus.UNAUTHORIZED, ErrorResponseConstants.INCORRECT_PASSWORD_WITH_FARMER);
         }
 
         String token = jwtUtil.generateToken(user.getEmailId(), user.getRole());
         long expiryTimestampSeconds = (System.currentTimeMillis() + (expirationTime * 1000)) / 1000;
+        String farmerResponseDto = toFarmerStatusResponseDto(farmerCriteriaBuilderMethods.getFarmerByEmail(entityManager,loginDto.getEmailId()));
 
         Map<String, Object> userInfo = Map.of(
-                SuccessResponseConstants.FIRSTNAME, user.getFirstName(),
                 SuccessResponseConstants.LASTNAME, user.getLastName(),
+                SuccessResponseConstants.FARMER_STATUS, farmerResponseDto,
                 SuccessResponseConstants.EMAIL_ID, user.getEmailId(),
                 SuccessResponseConstants.TOKEN, token,
                 SuccessResponseConstants.EXPIRED_TIME, expiryTimestampSeconds
@@ -197,6 +198,43 @@ public class FarmerServiceImpl implements FarmerService {
         productRepo.save(product);
         logger.info(SuccessResponseConstants.FARMER_UPDATED_SUCCESS, EMPTY_LIST);
         return buildSuccessResponse(HttpStatus.OK,SuccessResponseConstants.FARMER_UPDATED_SUCCESS);    }
+
+    @Override
+    public ResponseEntity<ApiResponse<?>> updateFarmer(UpdateFarmerDto updateFarmerDto) {
+        return null;
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<?>> fetchFarmer(String farmerEmailId) {
+        if (farmerCriteriaBuilderMethods.isFarmerEmailAvailable(entityManager, farmerEmailId)) {
+            logger.info(ErrorResponseConstants.FARMER_NOT_EXISTS, farmerEmailId);
+            return buildErrorResponse(HttpStatus.NOT_FOUND, ErrorResponseConstants.FARMER_NOT_EXISTS);
+        }
+        FarmerResponseDto farmerResponseDto = toFarmerResponseDto(farmerCriteriaBuilderMethods.getFarmerByEmail(entityManager,farmerEmailId));
+        if (farmerResponseDto==null){
+            logger.error(ErrorResponseConstants.FARMER_PROFILE_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.FARMER_PROFILE_NOT_AVAILABLE);
+        }
+        logger.info(SuccessResponseConstants.FARMER_PROFILE_FETCHED_SUCCESS);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FARMER_PROFILE_FETCHED_SUCCESS, farmerResponseDto));
+    }
+
+    @Override
+    public ResponseEntity<ApiResponse<?>> fetchFarmerStatus(String farmerEmailId) {
+        if (farmerCriteriaBuilderMethods.isFarmerEmailAvailable(entityManager, farmerEmailId)) {
+            logger.info(ErrorResponseConstants.FARMER_NOT_EXISTS, farmerEmailId);
+            return buildErrorResponse(HttpStatus.NOT_FOUND, ErrorResponseConstants.FARMER_NOT_EXISTS);
+        }
+        Object farmerResponseDto = toFarmerStatusResponseDto(farmerCriteriaBuilderMethods.getFarmerByEmail(entityManager,farmerEmailId));
+        logger.info(SuccessResponseConstants.FARMER_PROFILE_FETCHED_SUCCESS);
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FARMER_PROFILE_FETCHED_SUCCESS, farmerResponseDto));
+    }
+
+    private String toFarmerStatusResponseDto(Farmer farmerByEmail) {
+        return farmerByEmail.getStatus();
+    }
+
+
     @Override
     public ResponseEntity<ApiResponse<?>> fetchAllProduct(String farmerEmailId) {
         String role = AuthUtils.getCurrentUserRole();
@@ -289,5 +327,21 @@ public class FarmerServiceImpl implements FarmerService {
 
         return dto;
     }
+public FarmerResponseDto toFarmerResponseDto(Farmer farmer) {
+    FarmerResponseDto dto = new FarmerResponseDto();
+    dto.setId(farmer.getId());
+    dto.setFirstName(farmer.getFirstName());
+    dto.setLastName(farmer.getLastName());
+    dto.setEmailId(farmer.getEmailId());
+    dto.setMobileNumber(farmer.getMobileNumber());
+    dto.setAge(farmer.getAge());
+    dto.setPattaOrChittaImageUrl(farmer.getPattaOrChittaImageUrl());
+    dto.setGeoStromFarmingLandImageUrl(farmer.getGeoStromFarmingLandImageUrl());
+    dto.setStatus(farmer.getStatus());
+    dto.setRole(farmer.getRole());
+    dto.setAddressProofImageUrl(farmer.getAddressProofImageUrl());
+
+    return dto;
+}
 
 }

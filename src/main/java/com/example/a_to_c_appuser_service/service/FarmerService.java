@@ -1,10 +1,7 @@
 package com.example.a_to_c_appuser_service.service;
 
 import com.example.a_to_c_appuser_service.config.ApiResponse;
-import com.example.a_to_c_appuser_service.dto.FarmerDto;
-import com.example.a_to_c_appuser_service.dto.LoginDto;
-import com.example.a_to_c_appuser_service.dto.ProductDto;
-import com.example.a_to_c_appuser_service.dto.ProductUpdateDto;
+import com.example.a_to_c_appuser_service.dto.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -24,4 +21,10 @@ public interface FarmerService {
     ResponseEntity<ApiResponse<?>> fetchProductById(Long productId);
 
     ResponseEntity<ApiResponse<?>> updateProduct(ProductUpdateDto productUpdatePayload) throws IOException;
+
+    ResponseEntity<ApiResponse<?>> updateFarmer(UpdateFarmerDto updateFarmerDto);
+
+    ResponseEntity<ApiResponse<?>> fetchFarmer(String farmerEmailId);
+
+    ResponseEntity<ApiResponse<?>> fetchFarmerStatus(String farmerEmailId);
 }

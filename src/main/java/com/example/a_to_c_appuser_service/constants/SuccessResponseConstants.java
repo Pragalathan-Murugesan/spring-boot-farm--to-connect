@@ -12,6 +12,7 @@ public class SuccessResponseConstants {
     public static final String FARMER_ADD_SUCCESS = "Farmer product added successfully:";
     public static final String FARMER_ALL_PRODUCTS_FETCHED_SUCCESS = "Farmer all products fetched successfully:";
     public static final String FARMER_PRODUCT_FETCHED_SUCCESS = "Farmer product fetched successfully:";
+    public static final String FARMER_PROFILE_FETCHED_SUCCESS = "Farmer profile fetched successfully:";
     public static final String FARMER_UPDATED_SUCCESS = "Farmer product updated successfully:";
     public static final String FETCH_ALL_PENDING_FARMER = "All pending farmers fetched successfully:";
     public static final String FARMER_APPROVED = "Farmer account approved successfully:";
@@ -22,8 +23,9 @@ public class SuccessResponseConstants {
     public static final String ADMIN_ALREADY_EXISTS = "Admin already exists. Please provide a different email Id.";
     public static final String FIRSTNAME = "firstName";
     public static final String LASTNAME = "lastName";
+    public static final String FARMER_STATUS = "status";
     public static final String PASSWORD = "password";
-    public static final String EMAIL_ID = "EmailId";
+    public static final String EMAIL_ID = "emailId";
     public static final String TOKEN = "token";
     public static final String EXPIRED_TIME = "expiredTime";
     public static final String AGE = "age";

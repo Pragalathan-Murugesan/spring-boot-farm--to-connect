@@ -5,7 +5,7 @@ public class ErrorResponseConstants {
 
     //Error Constant
     public static final String INCORRECT_PASSWORD = "Login attempt failed: incorrect password for user";
-    public static final String INCORRECT_PASSWORD_WITH_FARMER = "Login attempt failed: incorrect password for user";
+    public static final String INCORRECT_PASSWORD_WITH_FARMER = "The username or password provided is incorrect";
 
     public static final String INCORRECT_ROLE = "Login attempt failed: incorrect role ";
 
@@ -15,6 +15,8 @@ public class ErrorResponseConstants {
     public static final String FARMER_ALREADY_EXISTS = "An farmer account already exists with the provided credentials.";
     public static final String FARMER_NOT_EXISTS = "An farmer account not exists.";
     public static final String PRODUCT_NOT_AVAILABLE = "No product found";
+    public static final String FARMER_PROFILE_NOT_AVAILABLE = "No farmer profile found";
+
     public static final String FARMER_NOT_AVAILABLE = "No farmer found";
 
     public static final String ADMIN_NOT_AVAILABLE = "No admin found";

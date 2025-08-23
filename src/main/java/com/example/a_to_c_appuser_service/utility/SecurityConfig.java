@@ -37,7 +37,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/access/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/customer/access/**").hasAnyAuthority("CUSTOMER", "ADMIN")
                         .requestMatchers("/api/farmer/access**").hasAnyAuthority("FARMER","ADMIN")
-                        .requestMatchers("/api/customer/login", "/api/customer/signup","/api/admin/login","/api/admin/signup","/api/farmer/login","/api/farmer/signup").permitAll()
+                        .requestMatchers("/api/customer/login", "/api/customer/signup","/api/admin/login","/api/admin/signup","/api/farmer/login","/api/farmer/signup","/api/farmer/fetch/status").permitAll()
                         .anyRequest().authenticated()
                 )
 

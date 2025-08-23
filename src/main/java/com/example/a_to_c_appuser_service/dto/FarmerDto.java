@@ -11,12 +11,12 @@ import org.springframework.web.multipart.MultipartFile;
 @NoArgsConstructor
 public class FarmerDto {
 
-    @NotNull(message = "Username name can't be null")
-    @NotBlank(message = "Username name can't be null")
+    @NotNull(message = "First name can't be null")
+    @NotBlank(message = "First name can't be null")
     private String firstName;
 
-    @NotNull(message = "LastName name can't be null")
-    @NotBlank(message = "LastName name can't be null")
+    @NotNull(message = "Last name can't be null")
+    @NotBlank(message = "Last name can't be null")
     private String lastName;
 
     @NotNull(message = "EmailId can't be null")
