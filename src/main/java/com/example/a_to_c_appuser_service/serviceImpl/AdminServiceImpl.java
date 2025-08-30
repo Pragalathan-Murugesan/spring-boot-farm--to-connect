@@ -9,10 +9,7 @@ import com.example.a_to_c_appuser_service.dto.FarmerResponseDto;
 import com.example.a_to_c_appuser_service.dto.LoginDto;
 import com.example.a_to_c_appuser_service.dto.ProductResponseDto;
 import com.example.a_to_c_appuser_service.entity.*;
-import com.example.a_to_c_appuser_service.repo.AdminRepo;
-import com.example.a_to_c_appuser_service.repo.FarmerApprovalRepo;
-import com.example.a_to_c_appuser_service.repo.FarmerRepo;
-import com.example.a_to_c_appuser_service.repo.RoleMappingRepo;
+import com.example.a_to_c_appuser_service.repo.*;
 import com.example.a_to_c_appuser_service.service.AdminService;
 import com.example.a_to_c_appuser_service.serviceImpl.criteria_builder_methods.FarmerCriteriaBuilderMethods;
 import com.example.a_to_c_appuser_service.serviceImpl.criteria_builder_methods.UserDetailsCriteriaBuildersMethods;
@@ -50,6 +47,7 @@ public class AdminServiceImpl implements AdminService {
     private final FarmerApprovalRepo farmerApprovalRepo;
     private final UserDetailsCriteriaBuildersMethods criteriaBuildersMethods;
     private final RoleMappingRepo roleMappingRepo;
+    private final AppUserRepo appUserRepo;
     private final UserDetailsCriteriaBuildersMethods userDetailsCriteriaBuildersMethods;
     private final EntityManager entityManager;
     private final FarmerCriteriaBuilderMethods farmerCriteriaBuilderMethods;
@@ -133,14 +131,14 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public ResponseEntity<ApiResponse<?>> fetchAllFarmerAccount() {
+    public ResponseEntity<ApiResponse<?>> fetchAllFarmerAccount(String status) {
         String role = AuthUtils.getCurrentUserRole();
         RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, role);
         if (roleMaster == null) {
             logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
             return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
         }
-        List<FarmerResponseDto> farmerList = getFarmerProducts();
+        List<FarmerResponseDto> farmerList = getFarmerProducts(status);
         if (farmerList.isEmpty()) {
             logger.error(ErrorResponseConstants.FARMER_NOT_AVAILABLE);
             return buildSuccessResponse(HttpStatus.NOT_FOUND, ErrorResponseConstants.FARMER_NOT_AVAILABLE);
@@ -168,24 +166,64 @@ public class AdminServiceImpl implements AdminService {
             logger.error(ErrorResponseConstants.FARMER_NOT_AVAILABLE);
             return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.FARMER_NOT_AVAILABLE);
         }
+        FarmerApproval existingFarmerApproval = farmerCriteriaBuilderMethods.fetchApprovalByFarmerId(entityManager,farmerId);
         long createAtTime = System.currentTimeMillis();
-        FarmerApproval farmerApproval = new FarmerApproval();
-        farmerApproval.setAdmin(admin);
-        farmerApproval.setFarmer(farmer);
-        farmerApproval.setReason(reason);
-        farmerApproval.setStatus(status);
-        farmerApproval.setCreatedAt(createAtTime);
+
+        if (existingFarmerApproval!=null) {
+            existingFarmerApproval.setAdmin(admin);
+            existingFarmerApproval.setFarmer(farmer);
+            existingFarmerApproval.setReason(reason);
+            existingFarmerApproval.setStatus(status);
+            existingFarmerApproval.setCreatedAt(createAtTime);
+            farmerApprovalRepo.save(existingFarmerApproval);
+        }else {
+            FarmerApproval farmerApproval = new FarmerApproval();
+            farmerApproval.setAdmin(admin);
+            farmerApproval.setFarmer(farmer);
+            farmerApproval.setReason(reason);
+            farmerApproval.setStatus(status);
+            farmerApproval.setCreatedAt(createAtTime);
+            farmerApprovalRepo.save(farmerApproval);
+        }
         farmer.setStatus(status);
         farmer.setUpdateAt(createAtTime);
-        farmerApprovalRepo.save(farmerApproval);
         farmerRepo.save(farmer);
         logger.info(SuccessResponseConstants.FARMER_APPROVED);
         return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FARMER_APPROVED,EMPTY_LIST));
     }
 
-    public List<FarmerResponseDto> getFarmerProducts() {
+    @Override
+    public ResponseEntity<ApiResponse<?>> deleteFarmerAccount(Long farmerId) {
+        String role = AuthUtils.getCurrentUserRole();
+        String adminEmailId = AuthUtils.getCurrentUserEmail();
+        RoleMaster roleMaster = userDetailsCriteriaBuildersMethods.getByRole(entityManager, role);
+        if (roleMaster == null) {
+            logger.warn(ErrorResponseConstants.INVALID_ROLE, role);
+            return buildErrorResponse(HttpStatus.FORBIDDEN, ErrorResponseConstants.INVALID_ROLE);
+        }
+        Admin admin = userDetailsCriteriaBuildersMethods.fetchAdmin(entityManager,adminEmailId);
+        if (admin==null){
+            logger.error(ErrorResponseConstants.ADMIN_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.ADMIN_NOT_AVAILABLE);
+        }
+        AppUser appUser = userDetailsCriteriaBuildersMethods.fetchAppUserById(entityManager,farmerId);
+        FarmerApproval farmerApproval = farmerCriteriaBuilderMethods.fetchApprovalByFarmerId(entityManager,farmerId);
+        Farmer farmer = farmerCriteriaBuilderMethods.fetchFarmerById(entityManager, farmerId);
+        if (appUser==null && farmerApproval==null && farmer==null){
+            logger.error(ErrorResponseConstants.FARMER_NOT_AVAILABLE);
+            return buildSuccessResponse(HttpStatus.NOT_FOUND,ErrorResponseConstants.FARMER_NOT_AVAILABLE);
+        }else {
+        appUserRepo.delete(appUser);
+        farmerApprovalRepo.delete(farmerApproval);
+        farmerRepo.delete(farmer);
+        }
+        return ResponseEntity.status(HttpStatus.OK).body(new ApiResponse<>(SuccessResponseConstants.FARMER_DELETED,EMPTY_LIST));
+
+    }
+
+    public List<FarmerResponseDto> getFarmerProducts(String status) {
         return farmerCriteriaBuilderMethods
-                .fetchPendingFarmers(entityManager)
+                .fetchPendingFarmers(entityManager,status)
                 .stream()
                 .map(this::toProductResponseDto)
                 .toList();
@@ -193,12 +231,15 @@ public class AdminServiceImpl implements AdminService {
 
     public FarmerResponseDto toProductResponseDto(Farmer farmer) {
         FarmerResponseDto farmerResponseDto = new FarmerResponseDto();
+        FarmerApproval existingFarmerApproval = farmerCriteriaBuilderMethods.fetchApprovalByFarmerId(entityManager,farmer.getId());
         farmerResponseDto.setId(farmer.getId());
         farmerResponseDto.setFirstName(farmer.getFirstName());
         farmerResponseDto.setLastName(farmer.getLastName());
+        farmerResponseDto.setCreatedAt(farmer.getCreatedAt());
         farmerResponseDto.setEmailId(farmer.getEmailId());
         farmerResponseDto.setMobileNumber(farmer.getMobileNumber());
         farmerResponseDto.setAge(farmer.getAge());
+        farmerResponseDto.setReason(existingFarmerApproval.getReason());
         farmerResponseDto.setRole(farmer.getRole());
         farmerResponseDto.setFarmerType(farmer.getFarmerType());
         farmerResponseDto.setPattaOrChittaImageUrl(farmer.getPattaOrChittaImageUrl());

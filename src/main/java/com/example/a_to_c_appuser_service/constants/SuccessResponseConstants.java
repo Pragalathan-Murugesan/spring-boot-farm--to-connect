@@ -16,6 +16,7 @@ public class SuccessResponseConstants {
     public static final String FARMER_UPDATED_SUCCESS = "Farmer product updated successfully:";
     public static final String FETCH_ALL_PENDING_FARMER = "All pending farmers fetched successfully:";
     public static final String FARMER_APPROVED = "Farmer account approved successfully:";
+    public static final String FARMER_DELETED = "Farmer account deleted successfully:";
 
     public static final String PACKAGE_NAME ="com.example";
     public static final String SIGN_UP_SUCCESS = "Sign up successfully for user:";

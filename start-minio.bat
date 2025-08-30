@@ -4,5 +4,5 @@ IF %ERRORLEVEL%==0 (
     echo ✅ MinIO is already running.
 ) ELSE (
     echo 🚀 Starting MinIO...
-    docker-compose -f docker-compose.yml up -d minio
+    docker-compose -f docker-compose.yml up -d
 )

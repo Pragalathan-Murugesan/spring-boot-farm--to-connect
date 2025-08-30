@@ -2,6 +2,7 @@ package com.example.a_to_c_appuser_service.serviceImpl.criteria_builder_methods;
 
 import com.example.a_to_c_appuser_service.entity.*;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
@@ -46,7 +47,16 @@ public class UserDetailsCriteriaBuildersMethods {
         cQ.select(root).where(cb.equal(root.get("emailId"),emailId));
         return entityManager.createQuery(cQ).getResultList().stream().findAny().orElse(null);
     }
-
+    public AppUser fetchAppUserById(EntityManager entityManager,Long id){
+        try {
+            return entityManager.createQuery(
+                            "SELECT f FROM AppUser f WHERE f.id = :id", Farmer.class)
+                    .setParameter("id", id)
+                    .getSingleResult();
+        } catch (NoResultException e) {
+            return null;
+        }
+    }
     public AppUser checkPassword(EntityManager entityManager, String emailId){
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<AppUser> cQ  = cb.createQuery(AppUser.class);

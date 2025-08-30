@@ -26,9 +26,11 @@ public class FarmerResponseDto {
     private String farmerType;
 
     private String pattaOrChittaImageUrl;
+    private String reason;
 
     private String addressProofImageUrl;
 
     private String geoStromFarmingLandImageUrl;
+    private Long createdAt;
 
 }

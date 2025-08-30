@@ -17,7 +17,9 @@ public interface AdminService {
 
     ResponseEntity<ApiResponse<?>> addAdmin(AdminDto adminPayload);
 
-    ResponseEntity<ApiResponse<?>> fetchAllFarmerAccount();
+    ResponseEntity<ApiResponse<?>> fetchAllFarmerAccount(String status);
 
     ResponseEntity<ApiResponse<?>> approveFarmerAccount(String reason,String status,Long farmerId) throws TesseractException, IOException;
+    ResponseEntity<ApiResponse<?>> deleteFarmerAccount(Long farmerId);
+
 }

@@ -36,9 +36,15 @@ public class AdminController {
     }
     @PreAuthorize("hasAuthority('ADMIN')")
     @GetMapping("/access/fetch/farmer/pending/account")
-    public ResponseEntity<ApiResponse<?>>fetchAllFarmerAccount(){
-        return adminService.fetchAllFarmerAccount();
+    public ResponseEntity<ApiResponse<?>>fetchAllFarmerAccount(@Valid @NotNull(message = "status can't be null") @NotEmpty(message = "status can't be empty") @RequestParam(value = "status") String status){
+        return adminService.fetchAllFarmerAccount(status);
     }
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @DeleteMapping("/access/delete/farmer/account")
+    public ResponseEntity<ApiResponse<?>>deleteFarmerAccount(@Valid @NotNull(message = "farmerId can't be null") @RequestParam(value = "farmerId") Long farmerId){
+        return adminService.deleteFarmerAccount(farmerId);
+    }
+
     @PreAuthorize("hasAuthority('ADMIN')")
     @PutMapping("/access/approve/farmer/pending/account")
     public ResponseEntity<ApiResponse<?>>approveFarmerAccount(@Valid @NotNull(message = "reason can't be null") @NotEmpty(message = "reason can't be empty") @RequestParam(value = "reason") String reason,@NotNull(message = "status can't be null") @NotEmpty(message = "status can't be empty") @RequestParam(value = "status") String status,@NotNull(message = "farmerId can't be null") @RequestParam(value = "farmerId") Long farmerId) throws TesseractException, IOException {

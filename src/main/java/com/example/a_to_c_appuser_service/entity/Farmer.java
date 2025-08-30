@@ -16,7 +16,6 @@ import java.util.List;
 @PrimaryKeyJoinColumn(name = "id")
 public class Farmer extends AppUser {
 
-
     @Column(nullable = false, length = 100)
     private String farmerType;
 

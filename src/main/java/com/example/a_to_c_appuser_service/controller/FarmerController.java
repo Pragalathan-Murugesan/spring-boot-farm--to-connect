@@ -34,6 +34,7 @@ public class FarmerController {
     public ResponseEntity<ApiResponse<?>> farmerLogin(@Valid @RequestBody LoginDto loginDto){
         return farmerService.farmerLogin(loginDto);
     }
+
     @GetMapping(value = "/fetch/status")
     public ResponseEntity<ApiResponse<?>> fetchFarmerStatus(@Valid @NotNull(message = "farmerEmailId can't be null") @NotEmpty(message = "farmerEmailId can't be empty") @RequestParam(value = "farmerEmailId") String farmerEmailId) throws IOException {
         return farmerService.fetchFarmerStatus(farmerEmailId);
