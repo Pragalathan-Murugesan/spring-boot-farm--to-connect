@@ -39,6 +39,7 @@ public class AdminController {
     public ResponseEntity<ApiResponse<?>>fetchAllFarmerAccount(@Valid @NotNull(message = "status can't be null") @NotEmpty(message = "status can't be empty") @RequestParam(value = "status") String status){
         return adminService.fetchAllFarmerAccount(status);
     }
+
     @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/access/delete/farmer/account")
     public ResponseEntity<ApiResponse<?>>deleteFarmerAccount(@Valid @NotNull(message = "farmerId can't be null") @RequestParam(value = "farmerId") Long farmerId){

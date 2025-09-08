@@ -45,8 +45,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/admin/access/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/customer/access/**").hasAnyAuthority("CUSTOMER", "ADMIN")
+                        .requestMatchers("/api/delivery/access/**").hasAnyAuthority("DELIVERYBOY", "ADMIN")
                         .requestMatchers("/api/farmer/access**").hasAnyAuthority("FARMER","ADMIN")
-                        .requestMatchers("/api/customer/login", "/api/customer/signup","/api/admin/login","/api/admin/signup","/api/farmer/login","/api/farmer/signup","/api/farmer/fetch/status").permitAll()
+                        .requestMatchers("/api/customer/login", "/api/customer/signup","/api/admin/login","/api/admin/signup","/api/farmer/login","/api/farmer/signup","/api/farmer/fetch/status","/api/delivery/signup","/api/delivery/login").permitAll()
                         .anyRequest().authenticated()
                 )
 

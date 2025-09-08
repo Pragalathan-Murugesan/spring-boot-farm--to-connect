@@ -1,6 +1,7 @@
 package com.example.a_to_c_appuser_service.dto;
 
 
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
@@ -42,5 +43,12 @@ public class CustomerDto {
     @NotBlank(message = "Role can't be null")
     private String role;
 
+    @NotNull(message = "Lat can't be null")
+    @Positive(message = "Lat must be greater than 0")
+    private Double lat;
+
+    @NotNull(message = "Lang can't be null")
+    @Positive(message = "Lang must be greater than 0")
+    private Double lng;
 
 }

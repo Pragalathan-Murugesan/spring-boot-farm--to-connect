@@ -18,4 +18,8 @@ public class LoginDto {
     @NotNull(message = "Password can't be null")
     @NotBlank(message = "Password can't be null")
     private String password;
+
+    @NotNull(message = "role can't be null")
+    @NotBlank(message = "role can't be null")
+    private String role;
 }

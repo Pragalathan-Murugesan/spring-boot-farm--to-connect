@@ -22,7 +22,7 @@ public class DeliveryBoyProfile extends AppUser  {
 
     private Long updateAt;
 
-    private String location;
+    private String address;
 
     @OneToOne(mappedBy = "deliveryBoyProfile", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     private DeliveryBoy deliveryBoy;

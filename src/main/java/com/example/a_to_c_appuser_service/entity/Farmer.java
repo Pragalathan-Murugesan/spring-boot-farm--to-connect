@@ -23,6 +23,12 @@ public class Farmer extends AppUser {
     private String pattaOrChittaImageUrl;
 
     @Column(nullable = false)
+    private Double lat;
+
+    @Column(nullable = false)
+    private Double lng;
+
+    @Column(nullable = false)
     private String addressProofImageUrl;
 
     @Column(nullable = false)
@@ -41,5 +47,8 @@ public class Farmer extends AppUser {
 
     @OneToMany(mappedBy = "farmer", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Orders> orders;
+
+    @OneToOne(mappedBy = "farmer", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private FarmerAccountManagement account;
 
 }

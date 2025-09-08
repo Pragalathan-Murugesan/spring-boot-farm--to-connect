@@ -21,6 +21,12 @@ public class Customer extends AppUser {
 
     private Long updatedAt;
 
+    @Column(nullable = false)
+    private Double lat;
+
+    @Column(nullable = false)
+    private Double lng;
+
     @OneToOne(mappedBy = "customer",fetch = FetchType.EAGER,cascade = CascadeType.ALL,orphanRemoval = true)
     private Cart cart;
 

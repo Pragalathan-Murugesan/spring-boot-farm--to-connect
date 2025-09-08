@@ -16,6 +16,10 @@ public class ProductDto {
     @NotBlank(message = "Product name can't be null")
     private String name;
 
+    @NotNull(message = "Weight name can't be null")
+    @NotBlank(message = "Weight name can't be null")
+    private String weight;
+
     @NotNull(message = "Product description name can't be null")
     @NotBlank(message = "Product description can't be null")
     private String description;

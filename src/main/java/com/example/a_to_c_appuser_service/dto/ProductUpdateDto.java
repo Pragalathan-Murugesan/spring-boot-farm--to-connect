@@ -15,6 +15,7 @@ public class ProductUpdateDto {
     private Long id;
     private String name;
     private String description;
+    private String weight;
     private Double price;
     private Long quantity;
     private String category;

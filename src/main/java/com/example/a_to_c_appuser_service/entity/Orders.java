@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -32,22 +34,32 @@ public class Orders {
     private String deliveryAddress;
 
     @Column(nullable = false)
-    private Long createdAt;
+    private Double lat;
 
     @Column(nullable = false)
+    private Double lng;
+    @Column(nullable = false)
+    private Long createdAt;
+
     private Long updatedAt;
 
+    protected String otp;
+    private Integer otpAttempts;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "customer_id",referencedColumnName = "id")
     private Customer customer;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "farmer_id",referencedColumnName = "id")
     private Farmer farmer;
 
     @OneToMany(mappedBy = "orders", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<OrderItem> orderItems;
-
+    private List<OrderItem> orderItems = new ArrayList<>();
+    public void addOrderItem(OrderItem item) {
+        orderItems.add(item);
+        item.setOrders(this);
+    }
 
 }

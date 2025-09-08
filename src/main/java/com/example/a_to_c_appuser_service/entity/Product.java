@@ -32,17 +32,26 @@ public class Product {
     private Long quantity;
 
     @Column(nullable = false)
+    private String Weight;
+
+    @Column(nullable = false)
     private String category;
 
     @Column(nullable = false)
     private String imageUrl;
 
     @Column(nullable = false)
+    private Double lat;
+
+    @Column(nullable = false)
+    private Double lng;
+    @Column(nullable = false)
     private Boolean isActive;
 
     @Column(nullable = false)
     private Long createdAt;
 
+    private Long soldCount;
     private Long updateAt;
 
     @ManyToOne(fetch = FetchType.EAGER)

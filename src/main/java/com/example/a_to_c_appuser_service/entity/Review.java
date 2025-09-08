@@ -24,6 +24,12 @@ public class Review {
     private String comment;
 
     @Column(nullable = false)
+    private String title;
+
+    @Column(nullable = false)
+    private String publicName;
+
+    @Column(nullable = false)
     private Long createdAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
